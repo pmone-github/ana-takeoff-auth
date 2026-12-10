@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>運用者ログイン｜ていくおふ管理画面</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<main style="max-width:480px;margin:40px auto;font-family:sans-serif;">
+  <h1>運用者ログイン</h1>
+  <p>この画面はPMOne VPN経由でのみアクセスできる想定です。</p>
+  <form id="login-form">
+    <p><label>メールアドレス<br><input type="email" name="email" required></label></p>
+    <p><button type="submit">👆 パスキーでログイン</button></p>
+  </form>
+  <p><a href="register.html">初回パスキー登録はこちら</a></p>
+  <p id="message" role="status"></p>
+</main>
+
+<script src="../assets/webauthn-client.js"></script>
+<script>
+document.getElementById('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const message = document.getElementById('message');
+    message.textContent = '処理中…';
+
+    try {
+        await getPasskey('login-options.php', 'login-verify.php', { email: e.target.email.value });
+        message.textContent = 'ログインしました。（会員一覧等のUI画面は別途実装予定。現状は members.php 等のJSON APIのみ）';
+    } catch (err) {
+        message.textContent = 'エラー: ' + err.message;
+    }
+});
+</script>
+</body>
+</html>

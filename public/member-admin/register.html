@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>運用者 初回パスキー登録｜ていくおふ管理画面</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<main style="max-width:480px;margin:40px auto;font-family:sans-serif;">
+  <h1>運用者 初回パスキー登録</h1>
+  <p>対象メールアドレスで運用者アカウントが事前作成済みであることが前提です。セットアップシークレットはPMOne運用担当にお問い合わせください。</p>
+  <form id="register-form">
+    <p><label>メールアドレス<br><input type="email" name="email" required></label></p>
+    <p><label>セットアップシークレット<br><input type="password" name="setup_secret" required></label></p>
+    <p><button type="submit">👆 パスキーを登録する</button></p>
+  </form>
+  <p id="message" role="status"></p>
+</main>
+
+<script src="../assets/webauthn-client.js"></script>
+<script>
+document.getElementById('register-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const form = e.target;
+    const message = document.getElementById('message');
+    message.textContent = '処理中…';
+
+    try {
+        await createPasskey('register-options.php', 'register-verify.php', {
+            email: form.email.value,
+            setup_secret: form.setup_secret.value,
+        });
+        message.textContent = '登録が完了しました。ログイン画面からお入りください。';
+    } catch (err) {
+        message.textContent = 'エラー: ' + err.message;
+    }
+});
+</script>
+</body>
+</html>

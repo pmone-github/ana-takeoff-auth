@@ -1,63 +1,80 @@
 # ana-takeoff-auth
 
-「ていくおふ」会員機能・独自認証コンポーネント（一般会員 member ／ 会員管理者 member-admin）。
+「ていくおふ」会員機能・独自認証コンポーネント（一般会員 member ／ 運用者 member-admin）。
 
 ## 位置づけ
 
 - 対象：ANA総合研究所 季刊誌「ていくおふ」Web会員機能
-- 関連設計書：PMOneプロジェクト内 `claude_会員タイプ管理_第1期設計.md`
-- 現フェーズ：**フェーズ1（開発・検証期間限定）**
-  - PMOne AWS環境（本リポジトリ）で、ASYの12/10アップデート後と同じバージョン（PHP 8.3.36／MySQL 8.4.11）をターゲットに先行開発
-  - WordPress（`ana-souken-web`、ASY STG環境）とは別ドメインで動作させ、署名付きトークン（JWT）によるSSOで連携
-- 将来（フェーズ2・12/10以降）：`src/` の中身を `ana-souken-web` 側のプラグインとして移設し、`ana-ri.co.jp` 上でWordPressと同一ドメイン・同一DBで動作させる。`public/` 配下（フェーズ1限定のブリッジ部分）はその時点で廃止。
+- 関連設計書：PMOneプロジェクト内 `ていくおふ会員認証基盤_独自分離設計_改訂版.md`（および Claude Doc「ていくおふ会員機能 設計書」）
+- 現フェーズ：**フェーズ1（PMOne AWS環境での開発・検証）**
+  - 本番・STG確定バージョン（2026-12-11）：PHP 8.3.36 ／ RDS MySQL 8.4.11
+  - PMOne AWS環境もこのバージョンに合わせて構築し、会員機能を先行開発したうえでASY環境（本番/STG）へコードを移植する
+- **2026-12-11：設計を大きく変更**
+  - 認証方式：メール＋パスワード＋OTP → **パスキー（WebAuthn/FIDO2）に統一**。パスワードは保持しない
+  - 会員種別：A/B/C区分・招待トークン → **当面廃止、「登録済み／未登録」の二値のみ**
+  - 運用者（member-admin）認証：VPN＋ID/Password → **VPN接続に加え、パスキーも必須**（多層防御）
+  - インフラ：Docker（docker-compose） → **廃止。EC2上にApache+PHPを直接構築する構成に統一**
+  - WordPressとの別ドメインJWT SSO連携・将来のWPプラグイン化（旧フェーズ2構想）は**未確定**。正式な設計決定として扱っていないため、本READMEでは言及のみに留める
 
 ## 構成
 
 ```
-src/                   # 認証・会員管理のロジック本体（WordPressに依存しない。フェーズ2でそのまま移設）
-  Member.php             # 一般会員（takeoff_members）
-  MemberAdmin.php         # 会員管理者（takeoff_member_admins）
-  OtpService.php          # パスコード生成・検証
-  SessionService.php      # セッション発行・検証
-  JwtService.php          # JWT署名・検証（フェーズ1のSSO連携用。フェーズ2で廃止予定）
+src/                        # 認証・会員管理のロジック本体（WordPressに依存しない）
+  bootstrap.php                # 各エンドポイントの先頭でrequireする共通初期化
+  Env.php                      # .envローダー（Dockerを使わないための簡易実装）
+  Database.php                 # PDO接続
+  Member.php                   # 一般会員（takeoff_members）
+  MemberCredential.php         # 一般会員のパスキー（takeoff_member_credentials）
+  MemberAdmin.php               # 運用者（takeoff_member_admins）
+  MemberAdminCredential.php     # 運用者のパスキー（takeoff_member_admin_credentials）
+  SessionService.php            # セッション発行・検証（会員・運用者共通、テーブル名のみ切替）
+  AdminAuth.php                  # member-admin配下の認証ガード
+  WebAuthnService.php            # パスキー登録・認証処理（lbuchs/webauthnのラッパー）
+  Settings.php                   # 運用設定（キー・バリュー）
+  Http.php                       # JSON入出力ヘルパー
+  content-gate.php               # WordPressテンプレート向け takeoff_is_member_logged_in()
+  JwtService.php                  # （保留）WordPressとの別ドメインSSO用。採用可否は未確定のため現在未使用
+  keys/                            # JwtService用の鍵（.gitignore対象、現状未使用）
 
-public/                # フェーズ1限定：単独で動作するエンドポイント群
-  member/                 # 一般会員（A/B/C）向け
-    login.php
-    login-verify.php
-    register.php
-    register-verify.php
-    password-reset.php
-    password-reset-verify.php
-    logout.php
-  member-admin/           # 会員管理者（青丹社／ANA総研関係者）向け
-    login.php
-    members.php
-    members-detail.php
-    settings-otp.php
+public/
+  member/                      # 一般会員向けエンドポイント（WebAuthn登録・ログイン・パスキー再登録）
+  member-admin/                # 運用者向けエンドポイント（パスキー登録・ログイン・会員管理・設定）
 
-db/migrations/         # テーブル定義（DDL）。フェーズ2ではASY側RDSに同じ内容を適用
-docker/                # 開発・検証環境用（PHP 8.3.36 + MySQL 8.4.11）
+db/migrations/                # テーブル定義（DDL）。フェーズ2ではASY側RDSに同じ内容を適用
 ```
 
-## ローカル・EC2共通：環境構築
+## 環境構築（EC2・ローカル共通、Docker不使用）
+
+PMOne AWS環境の構築手順は別途「PMOneレンタルサーバー開発環境_検討メモ」およびUI/設計書の10-7節を参照。要点のみ：
 
 ```bash
-cd docker
+# PHP 8.3.36（Remiリポジトリ）、Apache 2.4.x、MySQL 8.4系をRocky Linux 8上に直接インストール
+composer install
 cp .env.sample .env
-# .env を編集してパスワードを設定（本ファイルはGit管理対象外）
-docker compose up -d
+# .env を編集してDB接続情報・WEBAUTHN_RP_ID等を設定
+
+mysql -u root -p takeoff_auth < db/migrations/001-create-members.sql
+mysql -u root -p takeoff_auth < db/migrations/002-create-member-admins.sql
+mysql -u root -p takeoff_auth < db/migrations/003-create-settings.sql
 ```
+
+`public/` をApacheのドキュメントルート配下に配置する。
+
+## 認証方式
+
+- 一般会員：**パスキー（WebAuthn）**。`navigator.credentials.create()` / `.get()` を使用。デバイス紛失時は「パスキー再登録」フロー（`passkey-reissue-*`）でメール経由の本人確認後に再登録する
+- 運用者：VPN接続（ネットワーク層）＋**パスキー**。初回パスキー登録は `ADMIN_SETUP_SECRET` を知る運用担当のみが実行できる（DBに運用者行が事前作成されていることが前提）
 
 ## 命名ルール（将来のASY移設を見据えて）
 
 RFP（インフラ技術要件定義）のファイル名規則に合わせ、ファイル・ディレクトリ名は半角英数字とハイフンのみを使用する（アンダースコア不可、ドットは拡張子の1つのみ）。
 
-## 認証方式
+## 未確定事項（設計書11節とあわせて管理）
 
-- 一般会員：メール＋パスワード＋状況に応じたパスコード（ワンタイムコード）認証。タイミングは `member-admin` の設定画面（`takeoff_otp_trigger_mode`）で変更可能（初期値：新しい端末からのログイン時のみ）。
-- 会員管理者：VPN接続＋ID・Password認証を基本とし、パスコード認証は現時点では対象外（`claude_ていくおふ情報管理者アクセス経路_説明資料メモ_2026-11-09.md` の方針に準拠）。
+- `JwtService.php`（WordPressとの別ドメインSSO・将来のWPプラグイン化構想）の採用可否
+- 管理画面の異常検知・アラート通知の実装（8-1節）
+- `ADMIN_SETUP_SECRET` のローテーション運用
 
 ## デプロイ
 
-フェーズ1では、既存の `ana-souken-web` の踏み台経由デプロイとは別方式（EC2へ直接 `git pull` → `docker compose up -d --build`）を採用。詳細は別途デプロイ手順書を整備予定。
+フェーズ1では、既存の `ana-souken-web` の踏み台経由デプロイとは別方式（EC2へ直接 `git pull`）を採用。詳細は設計書10-7節を参照。

@@ -1,0 +1,14 @@
+{
+    "name": "pmone/ana-takeoff-auth",
+    "description": "ていくおふ会員認証基盤（独自分離・パスキー採用）",
+    "type": "project",
+    "require": {
+        "php": ">=8.3",
+        "lbuchs/webauthn": "^2.2"
+    },
+    "autoload": {
+        "psr-4": {
+            "TakeoffAuth\\": "src/"
+        }
+    }
+}

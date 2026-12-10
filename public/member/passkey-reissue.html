@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>パスキー再登録｜ていくおふ</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<main style="max-width:480px;margin:40px auto;font-family:sans-serif;">
+  <h1>パスキー再登録</h1>
+
+  <section id="request-section">
+    <p>機種変更・デバイス紛失等でパスキーが使えなくなった場合、登録済みのメールアドレスに再登録用のリンクをお送りします。</p>
+    <form id="request-form">
+      <p><label>メールアドレス<br><input type="email" name="email" required></label></p>
+      <p><button type="submit">再登録メールを送信する</button></p>
+    </form>
+  </section>
+
+  <section id="verify-section" style="display:none;">
+    <p>新しいパスキーを登録してください。</p>
+    <button id="verify-button">👆 パスキーを登録する</button>
+  </section>
+
+  <p id="message" role="status"></p>
+</main>
+
+<script src="../assets/webauthn-client.js"></script>
+<script>
+const message = document.getElementById('message');
+const params = new URLSearchParams(window.location.search);
+const token = params.get('token');
+
+if (token) {
+    document.getElementById('request-section').style.display = 'none';
+    document.getElementById('verify-section').style.display = 'block';
+
+    document.getElementById('verify-button').addEventListener('click', async () => {
+        message.textContent = '処理中…';
+        try {
+            const { publicKey } = await postJson('passkey-reissue-verify.php', { token });
+            const credential = await navigator.credentials.create({ publicKey: toCreateOptions(publicKey) });
+            await postJson('passkey-reissue-complete.php', {
+                clientDataJSON: bufferToB64(credential.response.clientDataJSON),
+                attestationObject: bufferToB64(credential.response.attestationObject),
+            });
+            message.textContent = 'パスキーを再登録し、ログインしました。';
+        } catch (err) {
+            message.textContent = 'エラー: ' + err.message;
+        }
+    });
+} else {
+    document.getElementById('request-form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        message.textContent = '処理中…';
+        try {
+            const res = await postJson('passkey-reissue-request.php', { email: e.target.email.value });
+            message.textContent = res.message;
+        } catch (err) {
+            message.textContent = 'エラー: ' + err.message;
+        }
+    });
+}
+</script>
+</body>
+</html>
