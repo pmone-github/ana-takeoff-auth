@@ -42,7 +42,7 @@ $memberId = (int) $pending['member_id'];
 $memberCredential = new MemberCredential();
 $memberCredential->create(
     $memberId,
-    $credential['credentialId']->getBinaryString(),
+    $credential['credentialId'],
     $credential['publicKey'],
     $credential['signCount'],
     null,

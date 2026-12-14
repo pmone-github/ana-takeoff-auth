@@ -38,7 +38,7 @@ try {
 $adminCredential = new MemberAdminCredential();
 $adminCredential->create(
     (int) $pending['admin_id'],
-    $credential['credentialId']->getBinaryString(),
+    $credential['credentialId'],
     $credential['publicKey'],
     $credential['signCount'],
     null,

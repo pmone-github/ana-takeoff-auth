@@ -76,7 +76,7 @@ final class WebAuthnService
         );
 
         return [
-            'credentialId' => $result->credentialId,          // ByteBuffer → ->getBinaryString() で保存
+            'credentialId' => $result->credentialId,          // 既にバイナリ文字列（ByteBufferではない）
             'publicKey' => $result->credentialPublicKey,       // PEM文字列
             'signCount' => $result->signatureCounter ?? 0,
         ];

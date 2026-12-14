@@ -47,7 +47,7 @@ $memberId = $member->register($pending['name'], $pending['email'], $pending['com
 $memberCredential = new MemberCredential();
 $memberCredential->create(
     $memberId,
-    $credential['credentialId']->getBinaryString(),
+    $credential['credentialId'],
     $credential['publicKey'],
     $credential['signCount'],
     null,
