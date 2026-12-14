@@ -33,4 +33,4 @@ $result = $webAuthn->authenticationOptions($credentialIds);
 
 $_SESSION['pending_admin_login'] = ['challenge' => base64_encode($result['challenge'])];
 
-Http::jsonOutput(['publicKey' => $result['args']]);
+Http::jsonOutput($result['args']);

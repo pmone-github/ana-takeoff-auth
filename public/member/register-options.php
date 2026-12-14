@@ -43,4 +43,4 @@ $webAuthn = new WebAuthnService();
 $result = $webAuthn->registrationOptions($pendingUserId, $email, $name);
 $_SESSION['pending_registration']['challenge'] = base64_encode($result['challenge']);
 
-Http::jsonOutput(['publicKey' => $result['args']]);
+Http::jsonOutput($result['args']);

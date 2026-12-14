@@ -48,4 +48,4 @@ $_SESSION['pending_admin_registration'] = [
     'challenge' => base64_encode($result['challenge']),
 ];
 
-Http::jsonOutput(['publicKey' => $result['args']]);
+Http::jsonOutput($result['args']);

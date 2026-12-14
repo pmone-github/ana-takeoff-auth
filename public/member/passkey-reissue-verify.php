@@ -64,4 +64,4 @@ $_SESSION['pending_reissue'] = [
     'challenge' => base64_encode($result['challenge']),
 ];
 
-Http::jsonOutput(['publicKey' => $result['args']]);
+Http::jsonOutput($result['args']);
