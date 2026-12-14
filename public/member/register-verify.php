@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 require __DIR__ . '/../../src/bootstrap.php';
 
+use TakeoffAuth\Database;
 use TakeoffAuth\Http;
 use TakeoffAuth\Member;
 use TakeoffAuth\MemberCredential;
@@ -37,23 +38,38 @@ try {
     Http::jsonError('パスキーの登録に失敗しました: ' . $e->getMessage(), 400);
 }
 
-$member = new Member();
-if ($member->isEmailRegistered($pending['email'])) {
-    Http::jsonError('このメールアドレスは既に登録されています', 409);
+// 会員レコード作成とパスキー資格情報の保存を1トランザクションにまとめる。
+// 片方だけ成功した「孤立レコード」（パスキーの無い会員、登録もログインもできない状態）を防ぐ。
+$db = Database::connection();
+$db->beginTransaction();
+
+try {
+    $member = new Member($db);
+    if ($member->isEmailRegistered($pending['email'])) {
+        $db->rollBack();
+        Http::jsonError('このメールアドレスは既に登録されています', 409);
+    }
+
+    $memberId = $member->register($pending['name'], $pending['email'], $pending['company_name']);
+
+    $memberCredential = new MemberCredential($db);
+    $memberCredential->create(
+        $memberId,
+        $credential['credentialId'],
+        $credential['publicKey'],
+        $credential['signCount'],
+        null,
+        false,
+        null
+    );
+
+    $db->commit();
+} catch (\Throwable $e) {
+    if ($db->inTransaction()) {
+        $db->rollBack();
+    }
+    Http::jsonError('会員登録に失敗しました。お手数ですがもう一度お試しください', 500);
 }
-
-$memberId = $member->register($pending['name'], $pending['email'], $pending['company_name']);
-
-$memberCredential = new MemberCredential();
-$memberCredential->create(
-    $memberId,
-    $credential['credentialId'],
-    $credential['publicKey'],
-    $credential['signCount'],
-    null,
-    false,
-    null
-);
 
 unset($_SESSION['pending_registration']);
 
