@@ -36,7 +36,10 @@ document.getElementById('register-form').addEventListener('submit', async (e) =>
 
     try {
         await createPasskey('register-options.php', 'register-verify.php', body);
-        message.textContent = '登録が完了しました。ていくおふの会員限定ページはWordPress側（本番/STG）に実装予定です。';
+        message.textContent = '登録が完了しました。';
+        const params = new URLSearchParams(location.search);
+        const returnTo = params.get('return_to');
+        setTimeout(() => { location.href = returnTo || '/'; }, 800);
     } catch (err) {
         message.textContent = 'エラー: ' + err.message;
     }
