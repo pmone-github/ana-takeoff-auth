@@ -112,17 +112,22 @@ final class WebAuthnService
         string $challenge,
         int $previousSignCount
     ): int {
+        // 注意：カウンタのクローン検知チェック（prevSignatureCnt）は渡さずnullにする。
+        // iCloudキーチェーン等で複数端末に同期されるパスキーは、ログインのたびに
+        // signCount=0を返す実装が多く（WebAuthn仕様でも許容されている挙動）、
+        // 登録時だけ非ゼロ値が返った場合に「signature counter not valid」で
+        // 正規ログインまで弾いてしまうため。
         $this->webAuthn->processGet(
             $clientDataJSON,
             $authenticatorData,
             $signature,
             $credentialPublicKey,
             $challenge,
-            prevSignatureCnt: $previousSignCount,
+            prevSignatureCnt: null,
             requireUserVerification: false,
             requireUserPresent: true
         );
 
-        return $this->webAuthn->getSignatureCounter() ?? ($previousSignCount + 1);
+        return $this->webAuthn->getSignatureCounter() ?? $previousSignCount;
     }
 }
