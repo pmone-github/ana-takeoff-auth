@@ -29,7 +29,7 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
         message.textContent = 'ログインしました。';
         const params = new URLSearchParams(location.search);
         const returnTo = params.get('return_to');
-        setTimeout(() => { location.href = returnTo || '/'; }, 600);
+        setTimeout(() => { location.href = returnTo || '/publishing/takeoff/'; }, 600);
     } catch (err) {
         message.textContent = 'エラー: ' + err.message;
     }

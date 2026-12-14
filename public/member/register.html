@@ -39,7 +39,7 @@ document.getElementById('register-form').addEventListener('submit', async (e) =>
         message.textContent = '登録が完了しました。';
         const params = new URLSearchParams(location.search);
         const returnTo = params.get('return_to');
-        setTimeout(() => { location.href = returnTo || '/'; }, 800);
+        setTimeout(() => { location.href = returnTo || '/publishing/takeoff/'; }, 800);
     } catch (err) {
         message.textContent = 'エラー: ' + err.message;
     }
