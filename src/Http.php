@@ -23,7 +23,7 @@ final class Http
         }
     }
 
-    public static function jsonOutput(array $data, int $status = 200): never
+    public static function jsonOutput(array|object $data, int $status = 200): never
     {
         http_response_code($status);
         header('Content-Type: application/json; charset=utf-8');
