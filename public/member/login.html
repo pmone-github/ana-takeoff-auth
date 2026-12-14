@@ -4,24 +4,34 @@
 <meta charset="utf-8">
 <title>ログイン｜ていくおふ</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/member-style.css">
 </head>
 <body>
-<main style="max-width:480px;margin:40px auto;font-family:sans-serif;">
+<div class="member-page">
+<main class="member-card">
   <h1>ログイン</h1>
+  <p class="lead">お使いの端末の生体認証・PIN等（パスキー）でログインします。</p>
   <form id="login-form">
-    <p><label>メールアドレス<br><input type="email" name="email" required></label></p>
-    <p><button type="submit">👆 パスキーでログイン</button></p>
+    <div class="member-field">
+      <label for="email">メールアドレス</label>
+      <input type="email" id="email" name="email" required>
+    </div>
+    <button type="submit" class="member-submit">パスキーでログイン</button>
   </form>
-  <p><a href="passkey-reissue.html">パスキーが使えない方はこちら（再登録）</a></p>
-  <p><a href="register.html">はじめての方はこちら（会員登録）</a></p>
   <p id="message" role="status"></p>
+  <div class="member-links">
+    <a href="passkey-reissue.html">パスキーが使えない方はこちら（再登録）</a>
+    <a href="register.html">はじめての方はこちら（会員登録）</a>
+  </div>
 </main>
+</div>
 
 <script src="../assets/webauthn-client.js"></script>
 <script>
 document.getElementById('login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const message = document.getElementById('message');
+    message.removeAttribute('data-state');
     message.textContent = '処理中…';
 
     try {
@@ -31,6 +41,7 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
         const returnTo = params.get('return_to');
         setTimeout(() => { location.href = returnTo || '/publishing/takeoff/'; }, 600);
     } catch (err) {
+        message.setAttribute('data-state', 'error');
         message.textContent = 'エラー: ' + err.message;
     }
 });

@@ -1,0 +1,185 @@
+/* ていくおふ会員機能・共通スタイル（ANA総研サイトの配色に合わせる） */
+:root {
+  --color-navy: #123a6b;
+  --color-blue: #1c63b4;
+  --color-ink: #132840;
+  --color-gray: #46586e;
+  --color-bg: #fafcff;
+  --color-white: #ffffff;
+  --color-border: #c3d6ed;
+  --color-lightblue-bg: #eaf1fa;
+  --color-err-bg: #fdf3f4;
+  --color-red: #b3261e;
+  --font-base: "Zen Kaku Gothic New", "Hiragino Kaku Gothic ProN", "Yu Gothic",
+    "YuGothic", "Meiryo", sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-base);
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+}
+
+.member-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 48px 16px;
+}
+
+.member-card {
+  width: 100%;
+  max-width: 440px;
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 40px 36px;
+  box-shadow: 0 4px 24px rgba(18, 58, 107, 0.08);
+}
+
+.member-card h1 {
+  margin: 0 0 8px;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--color-navy);
+  letter-spacing: 0.02em;
+}
+
+.member-card .lead {
+  margin: 0 0 28px;
+  font-size: 13px;
+  color: var(--color-gray);
+}
+
+.member-field {
+  margin-bottom: 20px;
+}
+
+.member-field label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--color-ink);
+  margin-bottom: 6px;
+}
+
+.member-field input[type="text"],
+.member-field input[type="email"],
+.member-field input[type="password"] {
+  width: 100%;
+  padding: 11px 12px;
+  font-size: 14px;
+  font-family: inherit;
+  color: var(--color-ink);
+  background: var(--color-white);
+  border: 1px solid var(--color-border);
+  border-radius: 6px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.member-field input[type="text"]:focus,
+.member-field input[type="email"]:focus,
+.member-field input[type="password"]:focus {
+  outline: none;
+  border-color: var(--color-blue);
+  box-shadow: 0 0 0 3px rgba(28, 99, 180, 0.15);
+}
+
+.member-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-bottom: 24px;
+  font-size: 13px;
+  color: var(--color-gray);
+}
+
+.member-check input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  accent-color: var(--color-blue);
+  flex-shrink: 0;
+}
+
+.member-submit {
+  width: 100%;
+  padding: 13px 16px;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
+  color: var(--color-white);
+  background: var(--color-navy);
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.05s ease;
+}
+
+.member-submit:hover {
+  background: var(--color-blue);
+}
+
+.member-submit:active {
+  transform: translateY(1px);
+}
+
+.member-links {
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.member-links a {
+  font-size: 13px;
+  color: var(--color-blue);
+  text-decoration: none;
+}
+
+.member-links a:hover {
+  text-decoration: underline;
+}
+
+#message {
+  margin: 20px 0 0;
+  font-size: 13px;
+  min-height: 1.2em;
+}
+
+#message:not(:empty) {
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: var(--color-lightblue-bg);
+  color: var(--color-navy);
+}
+
+#message[data-state="error"] {
+  background: var(--color-err-bg);
+  color: var(--color-red);
+}
+
+.member-logged-in {
+  text-align: right;
+  font-size: 13px;
+  color: var(--color-gray);
+}
+
+.member-logged-in a {
+  color: var(--color-blue);
+  text-decoration: none;
+}
+
+.member-logged-in a:hover {
+  text-decoration: underline;
+}

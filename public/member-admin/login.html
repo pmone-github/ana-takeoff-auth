@@ -4,30 +4,40 @@
 <meta charset="utf-8">
 <title>運用者ログイン｜ていくおふ管理画面</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/member-style.css">
 </head>
 <body>
-<main style="max-width:480px;margin:40px auto;font-family:sans-serif;">
+<div class="member-page">
+<main class="member-card">
   <h1>運用者ログイン</h1>
-  <p>この画面はPMOne VPN経由でのみアクセスできる想定です。</p>
+  <p class="lead">この画面はPMOne VPN経由でのみアクセスできる想定です。</p>
   <form id="login-form">
-    <p><label>メールアドレス<br><input type="email" name="email" required></label></p>
-    <p><button type="submit">👆 パスキーでログイン</button></p>
+    <div class="member-field">
+      <label for="email">メールアドレス</label>
+      <input type="email" id="email" name="email" required>
+    </div>
+    <button type="submit" class="member-submit">パスキーでログイン</button>
   </form>
-  <p><a href="register.html">初回パスキー登録はこちら</a></p>
   <p id="message" role="status"></p>
+  <div class="member-links">
+    <a href="register.html">初回パスキー登録はこちら</a>
+  </div>
 </main>
+</div>
 
 <script src="../assets/webauthn-client.js"></script>
 <script>
 document.getElementById('login-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const message = document.getElementById('message');
+    message.removeAttribute('data-state');
     message.textContent = '処理中…';
 
     try {
         await getPasskey('login-options.php', 'login-verify.php', { email: e.target.email.value });
         message.textContent = 'ログインしました。（会員一覧等のUI画面は別途実装予定。現状は members.php 等のJSON APIのみ）';
     } catch (err) {
+        message.setAttribute('data-state', 'error');
         message.textContent = 'エラー: ' + err.message;
     }
 });

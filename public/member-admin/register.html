@@ -4,18 +4,30 @@
 <meta charset="utf-8">
 <title>運用者 初回パスキー登録｜ていくおふ管理画面</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/member-style.css">
 </head>
 <body>
-<main style="max-width:480px;margin:40px auto;font-family:sans-serif;">
+<div class="member-page">
+<main class="member-card">
   <h1>運用者 初回パスキー登録</h1>
-  <p>対象メールアドレスで運用者アカウントが事前作成済みであることが前提です。セットアップシークレットはPMOne運用担当にお問い合わせください。</p>
+  <p class="lead">対象メールアドレスで運用者アカウントが事前作成済みであることが前提です。セットアップシークレットはPMOne運用担当にお問い合わせください。</p>
   <form id="register-form">
-    <p><label>メールアドレス<br><input type="email" name="email" required></label></p>
-    <p><label>セットアップシークレット<br><input type="password" name="setup_secret" required></label></p>
-    <p><button type="submit">👆 パスキーを登録する</button></p>
+    <div class="member-field">
+      <label for="email">メールアドレス</label>
+      <input type="email" id="email" name="email" required>
+    </div>
+    <div class="member-field">
+      <label for="setup_secret">セットアップシークレット</label>
+      <input type="password" id="setup_secret" name="setup_secret" required>
+    </div>
+    <button type="submit" class="member-submit">パスキーを登録する</button>
   </form>
   <p id="message" role="status"></p>
+  <div class="member-links">
+    <a href="login.html">ログイン画面に戻る</a>
+  </div>
 </main>
+</div>
 
 <script src="../assets/webauthn-client.js"></script>
 <script>
@@ -23,6 +35,7 @@ document.getElementById('register-form').addEventListener('submit', async (e) =>
     e.preventDefault();
     const form = e.target;
     const message = document.getElementById('message');
+    message.removeAttribute('data-state');
     message.textContent = '処理中…';
 
     try {
@@ -32,6 +45,7 @@ document.getElementById('register-form').addEventListener('submit', async (e) =>
         });
         message.textContent = '登録が完了しました。ログイン画面からお入りください。';
     } catch (err) {
+        message.setAttribute('data-state', 'error');
         message.textContent = 'エラー: ' + err.message;
     }
 });
