@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace TakeoffAuth;
 
-use lbuchs\WebAuthn\Binary\ByteBuffer;
 use lbuchs\WebAuthn\WebAuthn;
 
 /**
@@ -29,9 +28,10 @@ final class WebAuthnService
         // ByteBuffer（challenge / user.id 等）をJSON化する際、既定の
         // "=?BINARY?B?...?=" 形式ではなくbase64url文字列にする。
         // クライアント側 webauthn-client.js は素のbase64urlを前提にしているため必須。
-        ByteBuffer::$useBase64UrlEncoding = true;
-
-        $this->webAuthn = new WebAuthn($rpName, $rpId);
+        // 注意：WebAuthnのコンストラクタ自身が ByteBuffer::$useBase64UrlEncoding を
+        // 第4引数の値で上書きするため、ここで事前に代入しても意味がない。
+        // 必ずコンストラクタ引数として渡すこと。
+        $this->webAuthn = new WebAuthn($rpName, $rpId, null, true);
     }
 
     /**
