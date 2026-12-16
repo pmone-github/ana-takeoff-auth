@@ -1,0 +1,430 @@
+/* ていくおふ 運用者管理画面 共通スタイル
+   開発環境（PMOne AWS EC2）で先行して作られていたダッシュボードUIのデザインを
+   踏襲し、STG/本番向けに実装を揃えたもの（2026-12-16）。 */
+
+:root {
+  --admin-sidebar-bg: #0f172a;
+  --admin-sidebar-fg: #cbd5e1;
+  --admin-sidebar-active: #4f46e5;
+  --admin-accent: #4f46e5;
+  --admin-accent-hover: #4338ca;
+  --admin-bg: #f1f5f9;
+  --admin-card-bg: #ffffff;
+  --admin-border: #e2e8f0;
+  --admin-text: #1e293b;
+  --admin-text-muted: #64748b;
+  --admin-green: #15803d;
+  --admin-red: #b91c1c;
+  --admin-gray: #94a3b8;
+}
+
+.admin-body {
+  margin: 0;
+  font-family: "Hiragino Kaku Gothic ProN", "Segoe UI", sans-serif;
+  background: var(--admin-bg);
+  color: var(--admin-text);
+}
+
+.admin-layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* --- サイドバー --- */
+.admin-sidebar {
+  width: 232px;
+  flex-shrink: 0;
+  background: var(--admin-sidebar-bg);
+  color: var(--admin-sidebar-fg);
+  padding: 24px 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.admin-sidebar__brand {
+  padding: 0 20px 20px;
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff;
+  letter-spacing: 0.02em;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  margin-bottom: 12px;
+}
+
+.admin-sidebar__brand small {
+  display: block;
+  font-weight: 400;
+  font-size: 11px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.admin-sidebar__section-label {
+  padding: 14px 20px 6px;
+  font-size: 11px;
+  color: #64748b;
+  letter-spacing: 0.05em;
+}
+
+.admin-sidebar__nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 20px;
+  color: var(--admin-sidebar-fg);
+  text-decoration: none;
+  font-size: 14px;
+  border-left: 3px solid transparent;
+}
+
+.admin-sidebar__nav a:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.admin-sidebar__nav a.active {
+  background: rgba(79, 70, 229, 0.18);
+  border-left-color: var(--admin-sidebar-active);
+  color: #fff;
+  font-weight: 600;
+}
+
+.admin-sidebar__nav .admin-icon {
+  width: 18px;
+  text-align: center;
+  opacity: 0.85;
+}
+
+.admin-sidebar__footer {
+  margin-top: auto;
+  padding: 16px 20px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 12px;
+  color: #94a3b8;
+}
+
+.admin-sidebar__footer a {
+  color: #cbd5e1;
+  text-decoration: none;
+}
+
+.admin-sidebar__footer a:hover {
+  text-decoration: underline;
+}
+
+/* --- メイン --- */
+.admin-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-topbar {
+  height: 60px;
+  background: var(--admin-card-bg);
+  border-bottom: 1px solid var(--admin-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+}
+
+.admin-topbar h1 {
+  font-size: 16px;
+  margin: 0;
+}
+
+.admin-topbar__user {
+  font-size: 13px;
+  color: var(--admin-text-muted);
+}
+
+.admin-content {
+  padding: 28px;
+  max-width: 1150px;
+}
+
+/* --- 統計カード --- */
+.admin-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.admin-stat-card {
+  background: var(--admin-card-bg);
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  padding: 16px 20px;
+}
+
+.admin-stat-card .admin-stat-label {
+  font-size: 12px;
+  color: var(--admin-text-muted);
+  margin-bottom: 6px;
+}
+
+.admin-stat-card .admin-stat-value {
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.admin-stat-card.accent .admin-stat-value {
+  color: var(--admin-accent);
+}
+
+.admin-stat-card.warn .admin-stat-value {
+  color: #b45309;
+}
+
+/* --- パネル／テーブル --- */
+.admin-panel {
+  background: var(--admin-card-bg);
+  border: 1px solid var(--admin-border);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 24px;
+}
+
+.admin-panel__head {
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--admin-border);
+  font-size: 14px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.admin-panel__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.admin-panel__body {
+  padding: 20px;
+}
+
+.admin-table-scroll {
+  overflow-x: auto;
+}
+
+.admin-btn {
+  border: 1px solid var(--admin-border);
+  background: #fff;
+  color: var(--admin-text);
+  font-size: 13px;
+  padding: 7px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.admin-btn:hover {
+  background: #f8fafc;
+}
+
+.admin-btn-primary {
+  background: var(--admin-accent);
+  border-color: var(--admin-accent);
+  color: #fff;
+}
+
+.admin-btn-primary:hover {
+  background: var(--admin-accent-hover);
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: 10px 16px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.admin-table thead th {
+  background: #f8fafc;
+  color: var(--admin-text-muted);
+  font-weight: 600;
+  font-size: 12px;
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.admin-table tbody tr:not(:last-child) td {
+  border-bottom: 1px solid var(--admin-border);
+}
+
+.admin-table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.admin-table a {
+  color: var(--admin-accent);
+  text-decoration: none;
+}
+
+.admin-table a:hover {
+  text-decoration: underline;
+}
+
+.admin-status-active {
+  color: var(--admin-green);
+  font-weight: 600;
+}
+
+.admin-status-suspended {
+  color: var(--admin-red);
+  font-weight: 600;
+}
+
+.admin-status-withdrawn {
+  color: var(--admin-gray);
+}
+
+.admin-empty {
+  padding: 20px 0;
+  color: var(--admin-text-muted);
+  font-size: 13px;
+}
+
+/* --- 会員詳細 --- */
+.admin-detail-grid {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  row-gap: 10px;
+  column-gap: 16px;
+  font-size: 14px;
+}
+
+.admin-detail-grid dt {
+  color: var(--admin-text-muted);
+  font-weight: 600;
+}
+
+.admin-detail-grid dd {
+  margin: 0;
+}
+
+.admin-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-actions .admin-btn.danger {
+  color: var(--admin-red);
+  border-color: #fecaca;
+}
+
+.admin-actions .admin-btn.danger:hover {
+  background: #fef2f2;
+}
+
+/* --- ログイン画面（濃紺カード） --- */
+.admin-login-body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: "Hiragino Kaku Gothic ProN", "Segoe UI", sans-serif;
+  background: var(--admin-sidebar-bg);
+  color: var(--admin-text);
+}
+
+.admin-login-card {
+  width: 100%;
+  max-width: 380px;
+  background: var(--admin-card-bg);
+  border-radius: 12px;
+  padding: 36px 32px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+}
+
+.admin-login-brand {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--admin-accent);
+  letter-spacing: 0.04em;
+  margin-bottom: 6px;
+}
+
+.admin-login-card h1 {
+  font-size: 20px;
+  margin: 0 0 6px;
+}
+
+.admin-login-note {
+  font-size: 12px;
+  color: var(--admin-text-muted);
+  background: #f8fafc;
+  border: 1px solid var(--admin-border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin: 16px 0 20px;
+}
+
+.admin-login-card label {
+  display: block;
+  font-size: 13px;
+  color: var(--admin-text-muted);
+  margin-bottom: 6px;
+}
+
+.admin-login-card input[type="email"],
+.admin-login-card input[type="text"] {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--admin-border);
+  border-radius: 6px;
+  font-size: 14px;
+  margin-bottom: 18px;
+  box-sizing: border-box;
+}
+
+.admin-login-card button[type="submit"] {
+  width: 100%;
+  background: var(--admin-accent);
+  color: #fff;
+  border: none;
+  border-radius: 6px;
+  padding: 11px 0;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.admin-login-card button[type="submit"]:hover {
+  background: var(--admin-accent-hover);
+}
+
+.admin-login-links {
+  margin-top: 18px;
+  text-align: center;
+  font-size: 13px;
+}
+
+.admin-login-links a {
+  color: var(--admin-accent);
+  text-decoration: none;
+}
+
+.admin-login-links a:hover {
+  text-decoration: underline;
+}
+
+#message[data-state="error"] {
+  color: var(--admin-red);
+}
+
+.admin-login-card #message {
+  margin-top: 16px;
+  font-size: 13px;
+  text-align: center;
+  color: var(--admin-text-muted);
+}

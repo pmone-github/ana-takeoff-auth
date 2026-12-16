@@ -2,27 +2,24 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>運用者ログイン｜ていくおふ管理画面</title>
+<title>ログイン｜ていくおふ管理画面</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="../assets/member-style.css">
+<link rel="stylesheet" href="../assets/admin-style.css">
 </head>
-<body>
-<div class="member-page">
-<main class="member-card">
+<body class="admin-login-body">
+<div class="admin-login-card">
+  <div class="admin-login-brand">ていくおふ管理画面</div>
   <h1>運用者ログイン</h1>
-  <p class="lead">この画面はPMOne VPN経由でのみアクセスできる想定です。</p>
+  <p class="admin-login-note">この画面はPMOne VPN経由でのみアクセスできる想定です。</p>
   <form id="login-form">
-    <div class="member-field">
-      <label for="email">メールアドレス</label>
-      <input type="email" id="email" name="email" required>
-    </div>
-    <button type="submit" class="member-submit">パスキーでログイン</button>
+    <label for="email">メールアドレス</label>
+    <input type="email" id="email" name="email" required>
+    <button type="submit">パスキーでログイン</button>
   </form>
   <p id="message" role="status"></p>
-  <div class="member-links">
+  <div class="admin-login-links">
     <a href="register.html">初回パスキー登録はこちら</a>
   </div>
-</main>
 </div>
 
 <script src="../assets/webauthn-client.js"></script>

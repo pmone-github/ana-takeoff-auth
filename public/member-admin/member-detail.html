@@ -4,47 +4,67 @@
 <meta charset="utf-8">
 <title>会員詳細｜ていくおふ管理画面</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="../assets/member-style.css">
+<link rel="stylesheet" href="../assets/admin-style.css">
 </head>
-<body>
-<div class="admin-page">
-  <div class="admin-header">
-    <h1>会員詳細</h1>
-    <nav class="admin-nav">
-      <a href="members.html">一覧に戻る</a>
-      <a href="#" id="logout-link">ログアウト</a>
-    </nav>
-  </div>
-
-  <div class="admin-panel">
-    <dl class="admin-detail-grid" id="detail-grid">
-      <dt>氏名</dt><dd id="d-name">—</dd>
-      <dt>メールアドレス</dt><dd id="d-email">—</dd>
-      <dt>会社名</dt><dd id="d-company">—</dd>
-      <dt>ステータス</dt><dd id="d-status">—</dd>
-      <dt>登録日</dt><dd id="d-registered">—</dd>
-      <dt>最終ログイン</dt><dd id="d-login">—</dd>
-    </dl>
-
-    <div class="admin-actions">
-      <button id="btn-active">有効にする</button>
-      <button id="btn-suspend">停止する</button>
-      <button id="btn-withdraw" class="danger">退会済みにする</button>
-      <button id="btn-reissue">パスキー再登録メールを送る</button>
+<body class="admin-body">
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <div class="admin-sidebar__brand">
+      ていくおふ管理画面
+      <small>ANA総合研究所</small>
     </div>
-    <p id="message" role="status"></p>
-  </div>
+    <div class="admin-sidebar__section-label">会員</div>
+    <nav class="admin-sidebar__nav">
+      <a href="members.html"><span class="admin-icon">&#128101;</span> 会員一覧</a>
+    </nav>
+    <div class="admin-sidebar__footer">
+      <a href="#" id="logout-link">ログアウト</a>
+    </div>
+  </aside>
 
-  <div class="admin-panel">
-    <h2 style="font-size:15px;margin:0 0 12px;color:var(--color-navy);">登録済みパスキー</h2>
-    <table class="admin-table">
-      <thead>
-        <tr><th>端末種別</th><th>ラベル</th><th>登録日</th><th>最終使用</th></tr>
-      </thead>
-      <tbody id="credentials-body">
-        <tr><td colspan="4" class="admin-empty">読み込み中…</td></tr>
-      </tbody>
-    </table>
+  <div class="admin-main">
+    <div class="admin-topbar">
+      <h1>会員詳細</h1>
+      <div class="admin-topbar__user"><a href="members.html" style="color:inherit;">一覧に戻る</a></div>
+    </div>
+
+    <div class="admin-content">
+      <div class="admin-panel">
+        <div class="admin-panel__head"><span>基本情報</span></div>
+        <div class="admin-panel__body">
+          <dl class="admin-detail-grid" id="detail-grid" style="margin-bottom:20px;">
+            <dt>氏名</dt><dd id="d-name">—</dd>
+            <dt>メールアドレス</dt><dd id="d-email">—</dd>
+            <dt>会社名</dt><dd id="d-company">—</dd>
+            <dt>ステータス</dt><dd id="d-status">—</dd>
+            <dt>登録日</dt><dd id="d-registered">—</dd>
+            <dt>最終ログイン</dt><dd id="d-login">—</dd>
+          </dl>
+
+          <div class="admin-actions">
+            <button class="admin-btn" id="btn-active">有効にする</button>
+            <button class="admin-btn" id="btn-suspend">停止する</button>
+            <button class="admin-btn danger" id="btn-withdraw">退会済みにする</button>
+            <button class="admin-btn admin-btn-primary" id="btn-reissue">パスキー再登録メールを送る</button>
+          </div>
+          <p id="message" class="admin-empty" role="status" style="padding:12px 0 0;"></p>
+        </div>
+      </div>
+
+      <div class="admin-panel">
+        <div class="admin-panel__head"><span>登録済みパスキー</span></div>
+        <div class="admin-table-scroll">
+          <table class="admin-table">
+            <thead>
+              <tr><th>端末種別</th><th>ラベル</th><th>登録日</th><th>最終使用</th></tr>
+            </thead>
+            <tbody id="credentials-body">
+              <tr><td colspan="4" class="admin-empty">読み込み中…</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -52,6 +72,7 @@
 <script>
 const id = new URLSearchParams(location.search).get('id');
 const statusLabel = { active: '有効', suspended: '停止中', withdrawn: '退会済み' };
+const statusClass = (s) => 'admin-status-' + (s || '');
 
 function escapeHtml(s) {
   return String(s ?? '').replace(/[&<>"']/g, (c) => ({
@@ -80,7 +101,6 @@ async function getJson(url) {
 async function load() {
   const message = document.getElementById('message');
   if (!id) {
-    message.setAttribute('data-state', 'error');
     message.textContent = 'idが指定されていません';
     return;
   }
@@ -92,7 +112,7 @@ async function load() {
     document.getElementById('d-email').textContent = member.email;
     document.getElementById('d-company').textContent = member.company_name || '—';
     document.getElementById('d-status').innerHTML =
-      `<span class="admin-badge" data-status="${escapeHtml(member.status)}">${escapeHtml(statusLabel[member.status] || member.status)}</span>`;
+      `<span class="${statusClass(member.status)}">${escapeHtml(statusLabel[member.status] || member.status)}</span>`;
     document.getElementById('d-registered').textContent = formatDate(member.registered_at);
     document.getElementById('d-login').textContent = formatDate(member.last_login_at);
 
@@ -110,21 +130,18 @@ async function load() {
       `).join('');
     }
   } catch (err) {
-    message.setAttribute('data-state', 'error');
     message.textContent = 'エラー: ' + err.message;
   }
 }
 
 async function changeStatus(status) {
   const message = document.getElementById('message');
-  message.removeAttribute('data-state');
   message.textContent = '処理中…';
   try {
     await postJson('members-detail.php', { id: Number(id), action: 'status', status });
     message.textContent = '更新しました。';
     load();
   } catch (err) {
-    message.setAttribute('data-state', 'error');
     message.textContent = 'エラー: ' + err.message;
   }
 }
@@ -136,19 +153,21 @@ document.getElementById('btn-withdraw').addEventListener('click', () => {
 });
 document.getElementById('btn-reissue').addEventListener('click', async () => {
   const message = document.getElementById('message');
-  message.removeAttribute('data-state');
   message.textContent = '送信中…';
   try {
     await postJson('members-detail.php', { id: Number(id), action: 'reissue_passkey' });
     message.textContent = '再登録メールを送信しました。';
   } catch (err) {
-    message.setAttribute('data-state', 'error');
     message.textContent = 'エラー: ' + err.message;
   }
 });
 document.getElementById('logout-link').addEventListener('click', async (e) => {
   e.preventDefault();
-  await postJson('logout.php', {});
+  try {
+    await postJson('logout.php', {});
+  } catch (err) {
+    // ログアウト失敗時も遷移は続行
+  }
   location.href = 'login.html';
 });
 

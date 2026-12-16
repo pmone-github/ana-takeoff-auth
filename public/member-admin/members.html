@@ -4,121 +4,204 @@
 <meta charset="utf-8">
 <title>会員一覧｜ていくおふ管理画面</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<link rel="stylesheet" href="../assets/member-style.css">
+<link rel="stylesheet" href="../assets/admin-style.css">
 </head>
-<body>
-<div class="admin-page">
-  <div class="admin-header">
-    <h1>会員一覧</h1>
-    <nav class="admin-nav">
-      <a href="#" id="logout-link">ログアウト</a>
+<body class="admin-body">
+<div class="admin-layout">
+  <aside class="admin-sidebar">
+    <div class="admin-sidebar__brand">
+      ていくおふ管理画面
+      <small>ANA総合研究所</small>
+    </div>
+    <div class="admin-sidebar__section-label">会員</div>
+    <nav class="admin-sidebar__nav">
+      <a href="members.html" class="active"><span class="admin-icon">&#128101;</span> 会員一覧</a>
     </nav>
-  </div>
+    <div class="admin-sidebar__footer" id="sidebar-user">
+      <a href="#" id="logout-link">ログアウト</a>
+    </div>
+  </aside>
 
-  <div class="admin-panel">
-    <table class="admin-table">
-      <thead>
-        <tr>
-          <th>氏名</th>
-          <th>メールアドレス</th>
-          <th>会社名</th>
-          <th>ステータス</th>
-          <th>登録日</th>
-          <th>最終ログイン</th>
-        </tr>
-      </thead>
-      <tbody id="members-body">
-        <tr><td colspan="6" class="admin-empty">読み込み中…</td></tr>
-      </tbody>
-    </table>
-    <div class="admin-pagination">
-      <button id="prev-page">前へ</button>
-      <button id="next-page">次へ</button>
+  <div class="admin-main">
+    <div class="admin-topbar">
+      <h1>会員一覧</h1>
+      <div class="admin-topbar__user">ていくおふ 会員管理</div>
+    </div>
+
+    <div class="admin-content">
+      <div class="admin-stat-grid">
+        <div class="admin-stat-card accent">
+          <div class="admin-stat-label">このページの会員数</div>
+          <div class="admin-stat-value" id="stat-total">—</div>
+        </div>
+        <div class="admin-stat-card">
+          <div class="admin-stat-label">有効</div>
+          <div class="admin-stat-value" id="stat-active">—</div>
+        </div>
+        <div class="admin-stat-card warn">
+          <div class="admin-stat-label">停止中</div>
+          <div class="admin-stat-value" id="stat-suspended">—</div>
+        </div>
+      </div>
+
+      <div class="admin-panel">
+        <div class="admin-panel__head">
+          <span>会員一覧</span>
+          <div class="admin-panel__actions">
+            <button class="admin-btn" id="btn-csv">CSVダウンロード</button>
+          </div>
+        </div>
+        <div class="admin-panel__body">
+          <p id="message" class="admin-empty">読み込み中…</p>
+          <div class="admin-table-scroll">
+            <table class="admin-table" id="members-table" style="display:none;">
+              <thead>
+                <tr>
+                  <th>氏名</th>
+                  <th>メールアドレス</th>
+                  <th>会社名</th>
+                  <th>ステータス</th>
+                  <th>登録日</th>
+                  <th>最終ログイン</th>
+                </tr>
+              </thead>
+              <tbody id="members-body"></tbody>
+            </table>
+          </div>
+          <div class="admin-panel__actions" style="justify-content:flex-end; margin-top:16px;" id="pager">
+            <button class="admin-btn" id="btn-prev" disabled>前へ</button>
+            <button class="admin-btn" id="btn-next" disabled>次へ</button>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
-
-  <p id="message" role="status"></p>
 </div>
 
 <script src="../assets/webauthn-client.js"></script>
 <script>
 const LIMIT = 50;
 let offset = 0;
+let currentCount = 0;
 
-const statusLabel = { active: '有効', suspended: '停止中', withdrawn: '退会済み' };
+const statusLabel = (s) => ({ active: '有効', suspended: '停止中', withdrawn: '退会済み' }[s] ?? (s ?? ''));
+const statusClass = (s) => 'admin-status-' + (s || '');
 
-function escapeHtml(s) {
-  return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+function escapeHtml(str) {
+  return String(str ?? '').replace(/[&<>"']/g, (c) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   }[c]));
 }
 
 function formatDate(s) {
-  if (!s) return '—';
+  if (!s) return '';
   return String(s).replace('T', ' ').slice(0, 16);
 }
 
 async function getJson(url) {
   const res = await fetch(url, { credentials: 'same-origin' });
-  if (res.status === 401) {
+  if (res.status === 401 || res.status === 403) {
     location.href = 'login.html';
-    throw new Error('ログインが必要です');
+    throw new Error('unauthorized');
   }
-  const data = await res.json();
   if (!res.ok) {
-    throw new Error(data.error || `リクエストに失敗しました (${res.status})`);
+    const body = await res.json().catch(() => ({}));
+    throw new Error(body.error || ('HTTP ' + res.status));
   }
-  return data;
+  return res.json();
 }
 
-async function loadMembers() {
-  const tbody = document.getElementById('members-body');
+let lastMembers = [];
+
+function downloadCsv() {
+  if (lastMembers.length === 0) return;
+  const headers = ['id', 'name', 'email', 'company_name', 'status', 'registered_at', 'last_login_at'];
+  const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
+  const rows = [headers.join(',')];
+  for (const m of lastMembers) {
+    rows.push(headers.map((h) => esc(m[h])).join(','));
+  }
+  const csv = '﻿' + rows.join('\r\n');
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'members_' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+document.getElementById('btn-csv').addEventListener('click', downloadCsv);
+
+async function load() {
   const message = document.getElementById('message');
-  message.textContent = '';
-  tbody.innerHTML = '<tr><td colspan="6" class="admin-empty">読み込み中…</td></tr>';
+  const table = document.getElementById('members-table');
+  const tbody = document.getElementById('members-body');
+  tbody.innerHTML = '';
+  message.style.display = 'none';
+  table.style.display = 'none';
 
   try {
-    const { members } = await getJson(`members.php?limit=${LIMIT}&offset=${offset}`);
+    const data = await getJson(`members.php?limit=${LIMIT}&offset=${offset}`);
+    const members = data.members || [];
+    lastMembers = members;
+    currentCount = members.length;
+
+    document.getElementById('stat-total').textContent = members.length;
+    document.getElementById('stat-active').textContent = members.filter((m) => m.status === 'active').length;
+    document.getElementById('stat-suspended').textContent = members.filter((m) => m.status === 'suspended').length;
 
     if (members.length === 0) {
-      tbody.innerHTML = '<tr><td colspan="6" class="admin-empty">会員がいません</td></tr>';
-    } else {
-      tbody.innerHTML = members.map((m) => `
-        <tr>
-          <td><a href="member-detail.html?id=${m.id}">${escapeHtml(m.name)}</a></td>
-          <td>${escapeHtml(m.email)}</td>
-          <td>${escapeHtml(m.company_name || '—')}</td>
-          <td><span class="admin-badge" data-status="${escapeHtml(m.status)}">${escapeHtml(statusLabel[m.status] || m.status)}</span></td>
-          <td>${formatDate(m.registered_at)}</td>
-          <td>${formatDate(m.last_login_at)}</td>
-        </tr>
-      `).join('');
+      message.textContent = offset === 0 ? '会員が登録されていません。' : 'これ以上データがありません。';
+      message.style.display = '';
+      document.getElementById('btn-next').disabled = true;
+      return;
     }
 
-    document.getElementById('prev-page').disabled = offset === 0;
-    document.getElementById('next-page').disabled = members.length < LIMIT;
+    for (const m of members) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td><a href="member-detail.html?id=${encodeURIComponent(m.id)}">${escapeHtml(m.name)}</a></td>
+        <td>${escapeHtml(m.email)}</td>
+        <td>${escapeHtml(m.company_name) || '—'}</td>
+        <td class="${statusClass(m.status)}">${statusLabel(m.status)}</td>
+        <td>${formatDate(m.registered_at)}</td>
+        <td>${formatDate(m.last_login_at) || '(未ログイン)'}</td>
+      `;
+      tbody.appendChild(tr);
+    }
+    table.style.display = '';
+    document.getElementById('btn-prev').disabled = offset === 0;
+    document.getElementById('btn-next').disabled = members.length < LIMIT;
   } catch (err) {
-    message.setAttribute('data-state', 'error');
+    if (err.message === 'unauthorized') return;
     message.textContent = 'エラー: ' + err.message;
-    tbody.innerHTML = '<tr><td colspan="6" class="admin-empty">読み込みに失敗しました</td></tr>';
+    message.style.display = '';
   }
 }
 
-document.getElementById('prev-page').addEventListener('click', () => {
+document.getElementById('btn-prev').addEventListener('click', () => {
   offset = Math.max(0, offset - LIMIT);
-  loadMembers();
+  load();
 });
-document.getElementById('next-page').addEventListener('click', () => {
+document.getElementById('btn-next').addEventListener('click', () => {
+  if (currentCount < LIMIT) return;
   offset += LIMIT;
-  loadMembers();
+  load();
 });
+
 document.getElementById('logout-link').addEventListener('click', async (e) => {
   e.preventDefault();
-  await postJson('logout.php', {});
+  try {
+    await postJson('logout.php', {});
+  } catch (err) {
+    // ログアウト失敗時も遷移は続行
+  }
   location.href = 'login.html';
 });
 
-loadMembers();
+load();
 </script>
 </body>
 </html>
