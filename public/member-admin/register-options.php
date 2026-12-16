@@ -41,7 +41,10 @@ $existingIds = array_map(
 );
 
 $webAuthn = new WebAuthnService();
-$result = $webAuthn->registrationOptions((string) $admin['id'], $admin['email'], $admin['name'], $existingIds);
+// user.id は会員側のIDと名前空間が衝突しないよう 'admin-' を付与する
+// （生の数値IDだと、member側や過去の診断で使われた同じ数値と衝突し、
+// 認証器側で「既に登録済みのクレデンシャル」として弾かれることがあるため）。
+$result = $webAuthn->registrationOptions('admin-' . $admin['id'], $admin['email'], $admin['name'], $existingIds);
 
 $_SESSION['pending_admin_registration'] = [
     'admin_id' => $admin['id'],
