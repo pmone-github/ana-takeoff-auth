@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>会員一覧｜ていくおふ管理画面</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/member-style.css">
+</head>
+<body>
+<div class="admin-page">
+  <div class="admin-header">
+    <h1>会員一覧</h1>
+    <nav class="admin-nav">
+      <a href="#" id="logout-link">ログアウト</a>
+    </nav>
+  </div>
+
+  <div class="admin-panel">
+    <table class="admin-table">
+      <thead>
+        <tr>
+          <th>氏名</th>
+          <th>メールアドレス</th>
+          <th>会社名</th>
+          <th>ステータス</th>
+          <th>登録日</th>
+          <th>最終ログイン</th>
+        </tr>
+      </thead>
+      <tbody id="members-body">
+        <tr><td colspan="6" class="admin-empty">読み込み中…</td></tr>
+      </tbody>
+    </table>
+    <div class="admin-pagination">
+      <button id="prev-page">前へ</button>
+      <button id="next-page">次へ</button>
+    </div>
+  </div>
+
+  <p id="message" role="status"></p>
+</div>
+
+<script src="../assets/webauthn-client.js"></script>
+<script>
+const LIMIT = 50;
+let offset = 0;
+
+const statusLabel = { active: '有効', suspended: '停止中', withdrawn: '退会済み' };
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
+}
+
+function formatDate(s) {
+  if (!s) return '—';
+  return String(s).replace('T', ' ').slice(0, 16);
+}
+
+async function getJson(url) {
+  const res = await fetch(url, { credentials: 'same-origin' });
+  if (res.status === 401) {
+    location.href = 'login.html';
+    throw new Error('ログインが必要です');
+  }
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || `リクエストに失敗しました (${res.status})`);
+  }
+  return data;
+}
+
+async function loadMembers() {
+  const tbody = document.getElementById('members-body');
+  const message = document.getElementById('message');
+  message.textContent = '';
+  tbody.innerHTML = '<tr><td colspan="6" class="admin-empty">読み込み中…</td></tr>';
+
+  try {
+    const { members } = await getJson(`members.php?limit=${LIMIT}&offset=${offset}`);
+
+    if (members.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="6" class="admin-empty">会員がいません</td></tr>';
+    } else {
+      tbody.innerHTML = members.map((m) => `
+        <tr>
+          <td><a href="member-detail.html?id=${m.id}">${escapeHtml(m.name)}</a></td>
+          <td>${escapeHtml(m.email)}</td>
+          <td>${escapeHtml(m.company_name || '—')}</td>
+          <td><span class="admin-badge" data-status="${escapeHtml(m.status)}">${escapeHtml(statusLabel[m.status] || m.status)}</span></td>
+          <td>${formatDate(m.registered_at)}</td>
+          <td>${formatDate(m.last_login_at)}</td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('prev-page').disabled = offset === 0;
+    document.getElementById('next-page').disabled = members.length < LIMIT;
+  } catch (err) {
+    message.setAttribute('data-state', 'error');
+    message.textContent = 'エラー: ' + err.message;
+    tbody.innerHTML = '<tr><td colspan="6" class="admin-empty">読み込みに失敗しました</td></tr>';
+  }
+}
+
+document.getElementById('prev-page').addEventListener('click', () => {
+  offset = Math.max(0, offset - LIMIT);
+  loadMembers();
+});
+document.getElementById('next-page').addEventListener('click', () => {
+  offset += LIMIT;
+  loadMembers();
+});
+document.getElementById('logout-link').addEventListener('click', async (e) => {
+  e.preventDefault();
+  await postJson('logout.php', {});
+  location.href = 'login.html';
+});
+
+loadMembers();
+</script>
+</body>
+</html>

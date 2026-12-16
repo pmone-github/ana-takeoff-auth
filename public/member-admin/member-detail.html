@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>会員詳細｜ていくおふ管理画面</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="../assets/member-style.css">
+</head>
+<body>
+<div class="admin-page">
+  <div class="admin-header">
+    <h1>会員詳細</h1>
+    <nav class="admin-nav">
+      <a href="members.html">一覧に戻る</a>
+      <a href="#" id="logout-link">ログアウト</a>
+    </nav>
+  </div>
+
+  <div class="admin-panel">
+    <dl class="admin-detail-grid" id="detail-grid">
+      <dt>氏名</dt><dd id="d-name">—</dd>
+      <dt>メールアドレス</dt><dd id="d-email">—</dd>
+      <dt>会社名</dt><dd id="d-company">—</dd>
+      <dt>ステータス</dt><dd id="d-status">—</dd>
+      <dt>登録日</dt><dd id="d-registered">—</dd>
+      <dt>最終ログイン</dt><dd id="d-login">—</dd>
+    </dl>
+
+    <div class="admin-actions">
+      <button id="btn-active">有効にする</button>
+      <button id="btn-suspend">停止する</button>
+      <button id="btn-withdraw" class="danger">退会済みにする</button>
+      <button id="btn-reissue">パスキー再登録メールを送る</button>
+    </div>
+    <p id="message" role="status"></p>
+  </div>
+
+  <div class="admin-panel">
+    <h2 style="font-size:15px;margin:0 0 12px;color:var(--color-navy);">登録済みパスキー</h2>
+    <table class="admin-table">
+      <thead>
+        <tr><th>端末種別</th><th>ラベル</th><th>登録日</th><th>最終使用</th></tr>
+      </thead>
+      <tbody id="credentials-body">
+        <tr><td colspan="4" class="admin-empty">読み込み中…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script src="../assets/webauthn-client.js"></script>
+<script>
+const id = new URLSearchParams(location.search).get('id');
+const statusLabel = { active: '有効', suspended: '停止中', withdrawn: '退会済み' };
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[c]));
+}
+
+function formatDate(s) {
+  if (!s) return '—';
+  return String(s).replace('T', ' ').slice(0, 16);
+}
+
+async function getJson(url) {
+  const res = await fetch(url, { credentials: 'same-origin' });
+  if (res.status === 401) {
+    location.href = 'login.html';
+    throw new Error('ログインが必要です');
+  }
+  const data = await res.json();
+  if (!res.ok) {
+    throw new Error(data.error || `リクエストに失敗しました (${res.status})`);
+  }
+  return data;
+}
+
+async function load() {
+  const message = document.getElementById('message');
+  if (!id) {
+    message.setAttribute('data-state', 'error');
+    message.textContent = 'idが指定されていません';
+    return;
+  }
+
+  try {
+    const { member, credentials } = await getJson(`members-detail.php?id=${encodeURIComponent(id)}`);
+
+    document.getElementById('d-name').textContent = member.name;
+    document.getElementById('d-email').textContent = member.email;
+    document.getElementById('d-company').textContent = member.company_name || '—';
+    document.getElementById('d-status').innerHTML =
+      `<span class="admin-badge" data-status="${escapeHtml(member.status)}">${escapeHtml(statusLabel[member.status] || member.status)}</span>`;
+    document.getElementById('d-registered').textContent = formatDate(member.registered_at);
+    document.getElementById('d-login').textContent = formatDate(member.last_login_at);
+
+    const tbody = document.getElementById('credentials-body');
+    if (credentials.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="4" class="admin-empty">パスキー未登録</td></tr>';
+    } else {
+      tbody.innerHTML = credentials.map((c) => `
+        <tr>
+          <td>${escapeHtml(c.device_type || '—')}</td>
+          <td>${escapeHtml(c.label || '—')}</td>
+          <td>${formatDate(c.created_at)}</td>
+          <td>${formatDate(c.last_used_at)}</td>
+        </tr>
+      `).join('');
+    }
+  } catch (err) {
+    message.setAttribute('data-state', 'error');
+    message.textContent = 'エラー: ' + err.message;
+  }
+}
+
+async function changeStatus(status) {
+  const message = document.getElementById('message');
+  message.removeAttribute('data-state');
+  message.textContent = '処理中…';
+  try {
+    await postJson('members-detail.php', { id: Number(id), action: 'status', status });
+    message.textContent = '更新しました。';
+    load();
+  } catch (err) {
+    message.setAttribute('data-state', 'error');
+    message.textContent = 'エラー: ' + err.message;
+  }
+}
+
+document.getElementById('btn-active').addEventListener('click', () => changeStatus('active'));
+document.getElementById('btn-suspend').addEventListener('click', () => changeStatus('suspended'));
+document.getElementById('btn-withdraw').addEventListener('click', () => {
+  if (confirm('この会員を退会済みにします。よろしいですか？')) changeStatus('withdrawn');
+});
+document.getElementById('btn-reissue').addEventListener('click', async () => {
+  const message = document.getElementById('message');
+  message.removeAttribute('data-state');
+  message.textContent = '送信中…';
+  try {
+    await postJson('members-detail.php', { id: Number(id), action: 'reissue_passkey' });
+    message.textContent = '再登録メールを送信しました。';
+  } catch (err) {
+    message.setAttribute('data-state', 'error');
+    message.textContent = 'エラー: ' + err.message;
+  }
+});
+document.getElementById('logout-link').addEventListener('click', async (e) => {
+  e.preventDefault();
+  await postJson('logout.php', {});
+  location.href = 'login.html';
+});
+
+load();
+</script>
+</body>
+</html>

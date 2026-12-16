@@ -35,7 +35,8 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
 
     try {
         await getPasskey('login-options.php', 'login-verify.php', { email: e.target.email.value });
-        message.textContent = 'ログインしました。（会員一覧等のUI画面は別途実装予定。現状は members.php 等のJSON APIのみ）';
+        message.textContent = 'ログインしました。';
+        setTimeout(() => { location.href = 'members.html'; }, 400);
     } catch (err) {
         message.setAttribute('data-state', 'error');
         message.textContent = 'エラー: ' + err.message;
